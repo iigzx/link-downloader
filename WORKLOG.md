@@ -2,12 +2,10 @@
 
 ## 当前状态
 
-- 版本 **2.8.1**，基线 `upstream/main` = `55027f1`（2.8.1 发布提交）
-- 相对上游：**13 个代码/文案文件 + 2 个 workflow + 4 个文档**，代码改动约 180 行
-- 功能：① 改名 Sparkdrop ② 禁用分类（上游没有）③ 网盘/磁力/Telegram 跟随保存位置（MANAGE_EXTERNAL_STORAGE，上游没有）④ 两个 Actions 出包 workflow
-- 本机 Python 回归：`tools/test_core_offline.py` 261 passed（34 skipped）
-- 已验证：安卓 APK 装机正常（改名、保存位置选 `MT2/mcp`、禁用分类平铺）；Windows 安装包装机正常
-- 已验证（`6357777`）：授权「所有文件访问」后网盘文件落到自定义目录，两个开关都开时分享内层也平铺（实测 `MT2/mcp/2.mp3`，无 `Y-鱼肉/`、无 `网盘/`）
+- 版本 **2.9.0**，基线 `upstream/main` = `fa17df1`（2.9.0 发布提交）
+- 功能：① 改名 Sparkdrop ② 禁用分类（上游没有）③ 网盘/磁力/Telegram 跟随保存位置（MANAGE_EXTERNAL_STORAGE，上游没有）④ 分享内平铺 `save_pan_flat` ⑤ 两个 Actions 出包 workflow
+- 2.9.0 是上游大重构：`MainActivity` 拆成 `SettingsUi/HomeUi/HistoryUi/TasksUi` 等，设置的代码搬进 `SettingsModel.kt`，`android_bridge.py` 拆成 `bridge_*.py`；fork 的设置在 `SettingsModel.kt` + `SettingsUi.kt` 里
+- 已验证（`6357777`）：授权「所有文件访问」后网盘文件落到自定义目录，两个开关都开时分享内层也平铺（实测 `MT2/mcp/2.mp3`，无 `Y-鱼肉/`、无 `网盘/`）—— 2.9.0 合并后待装机复测
 - 上游发新版时按 `AGENTS.md` 的 rebase 流程跟进
 
 ## 关键决策
@@ -27,3 +25,4 @@
 |---|---|---|
 | 2.8.0 | Storage.kt / MainActivity.kt / MainViewModel.kt / DownloadRepo.kt / DownloadService.kt / AndroidManifest.xml / app/__init__.py / build.gradle.kts | 上游自己实现了保存位置，我们的实现整体丢弃 |
 | 2.8.1 | README.md / app/__init__.py / AndroidManifest.xml / MainActivity.kt / help_guide.py / 新手帮助.md | 上游新增 `AppUpdate.kt`（更新窗口抽出来），改名要补上 |
+| 2.9.0 | AndroidManifest.xml / MainActivity.kt / MainViewModel.kt / PanEngine.kt / PanModel.kt / Storage.kt / TgModel.kt / android_bridge.py / app/__init__.py / help_guide.py / installer.iss / pan main.go / core.go / core_test.go / make_portable_zip.py / 新手帮助.md / 打包.bat | 上游大重构（151 提交、283 文件）：设置搬到 `SettingsModel.kt` + `SettingsUi.kt`，`android_bridge.py` 拆成 `bridge_*.py`，测试换成 `tools/offline/*`。用 `git merge --squash` 一次性解冲突，不逐个 rebase |

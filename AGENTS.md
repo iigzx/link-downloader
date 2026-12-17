@@ -72,6 +72,24 @@ git push origin main --force-with-lease   # rebase 改写历史，必须 force�
 - 改完跑 `python3 tools/gen_help.py`（`help_guide.py` 改了必须重新生成 `使用文档/新手帮助.md`，
   否则 `test_core_offline.py` 的 `test_doc_is_in_sync` 会失败）。
 
+### 2.9.0 之后代码在哪
+
+- 设置相关的代码搬进了新文件：状态和操作在 `SettingsModel.kt`（`SettingsModel` 类，`vm.prefs` /
+  `vm.getApplication()` / `vm.toast()` 都从 `vm` 取），界面在 `SettingsUi.kt`（`SaveLocationRows` 等）。
+  `MainViewModel` 只留 `var saveLocation by settingsModel::saveLocation` 这类委托。
+- fork 的 `saveFlat` / `panFlat` / `allFileAccess` 都在 `SettingsModel.kt`，`MainViewModel` 里是委托 +
+  `toggleSaveFlat` / `togglePanFlat` / `openAllFileAccess` 转发。
+- `SettingsModel.kt` 里的 `var saveFlat` **不能写 `private set`**（会和 `MainViewModel` 的 `by settingsModel::saveFlat` 委托冲突）。
+- `android_bridge.py` 已拆成 `bridge_*.py`（`bridge_js.py` 的 `BUG_REPORT_LOCATION` 也要改 Sparkdrop）。
+- `pan/protocol.json` 的 `addShareTasks` 有 `flat` 字段；`tools/test_consistency.py` 的 `OPTIONAL`
+  里写了 `('addShareTasks', 'flat')`（电脑版不传）。
+- 打包改成 `tools/build_release.py` 一键三包（`打包.bat` 调它）；产物名在 `outputs()`，
+  `setup_stamp()` 的 60 字上限按 `FOLDER_NAME` 长度算（Sparkdrop 比中文名长，写死 12 位会超）。
+- 上游 2.9.0 一次大重构（151 提交、283 文件）时，**逐个 rebase 不现实**：用
+  `git checkout -b sync-XXX upstream/main && git merge --squash main` 一次性解冲突，再提交、`branch -f main`、
+  `push --force-with-lease`。冲突文件 17 个，其中 `MainActivity/MainViewModel/Storage/PanEngine/PanModel/TgModel`
+  要逐处重放 fork 的改动。
+
 ## 环境坑
 
 - **沙箱（PRoot aarch64）里 `go build` 会段错误**（exit 139）。不要在沙箱编译 Go，用 Actions。

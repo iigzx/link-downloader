@@ -16,7 +16,7 @@
 
 ## 修改点
 
-基于上游 **2.8.1**。
+基于上游 **2.9.0**。
 
 ### 1. 改名 Sparkdrop
 
@@ -95,7 +95,7 @@ git rebase upstream/main
 
 ## CI 说明
 
-- JDK 21、Python 3.13（Chaquopy）、Go（版本跟 `pan/go.mod`）、NDK 27.2
+- JDK 21、Python 3.13（Chaquopy）、Go（版本跟 `pan/go.mod`）、NDK 28.2（跟 `android/app/build.gradle.kts` 的 `ndkVersion`，workflow 自动读）
 - SDK 装 `platforms;android-37.2`（**不是** `android-37`，新版按小版本命名）
 - 不用 `android-actions/setup-android@v3`（它执行 `sdkmanager "tools"`，该包已不存在）
 - 签名别名固定 `x`
