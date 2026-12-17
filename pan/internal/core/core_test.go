@@ -206,3 +206,36 @@ func TestRemovePrunesOnlyDownloadedFolders(t *testing.T) {
 		t.Fatal("空目录应该删除")
 	}
 }
+
+func TestAddShareTasksFlat(t *testing.T) {
+	c, dl := newTestCore(t)
+	ctx := context.Background()
+	r, err := c.OpenShare(ctx, share.Link{Provider: "fake", Pwd: "1234"}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 同一个分享加两次：两次的文件平铺进同一个文件夹（重名的在开始下载时由 UniquePath 改名）
+	res, err := c.AddShareTasksFlat(ctx, r.SessionID, r.Entries, dl, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Errors) != 0 {
+		t.Fatalf("不应有错误：%v", res.Errors)
+	}
+	res2, err := c.AddShareTasksFlat(ctx, r.SessionID, r.Entries, dl, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, v := range append(res.Added, res2.Added...) {
+		if v.SaveDir != dl {
+			t.Fatalf("平铺后 SaveDir 应该就是 saveDir %s，得到 %s", dl, v.SaveDir)
+		}
+		got = append(got, v.Name)
+	}
+	sort.Strings(got)
+	want := []string{"a.txt", "a.txt", "b.txt", "b.txt", "evil.txt", "evil.txt", "顶层.txt", "顶层.txt"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("文件名不对：\n得到 %v\n期望 %v", got, want)
+	}
+}

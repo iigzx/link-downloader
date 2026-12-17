@@ -32,8 +32,8 @@ def sandbox():
             sys.path.insert(0, ROOT)
         # 项目文件夹里可能有旧版留下的数据。数据文件夹是空的，config.py 就会去那里搬；B站 登录的旧文件搬完还会删掉。
         # 先放一份空的设置，再让它别看那个地方
-        os.mkdir(os.path.join(_box, 'VideoDownloader'))
-        with open(os.path.join(_box, 'VideoDownloader', 'config.json'), 'w', encoding='utf-8') as f:
+        os.mkdir(os.path.join(_box, 'Sparkdrop'))
+        with open(os.path.join(_box, 'Sparkdrop', 'config.json'), 'w', encoding='utf-8') as f:
             f.write('{}')
         from app import bilibili
         bilibili._OLD_PATHS = [p for p in bilibili._OLD_PATHS if p.startswith(_box)]

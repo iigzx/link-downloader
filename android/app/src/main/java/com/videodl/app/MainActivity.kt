@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vm.refreshBattery()       // 从系统设置回来后更新「后台不限速」状态
+        vm.refreshSaveLocation()  // 「所有文件访问权限」也是去系统设置里开的，回来要刷新
         vm.refreshGreeting()
         vm.refreshBiliIfOffline()
         vm.pan.keepRunning()
@@ -72,7 +73,7 @@ class MainActivity : ComponentActivity() {
         handleShare(intent)
     }
 
-    /** 在抖音 / B站、网盘等 App 里「分享 → 链接解析下载器」：直接开始解析。
+    /** 在抖音 / B站、网盘等 App 里「分享 → Sparkdrop」：直接开始解析。
      *  点网页里的磁力链接、在文件管理里点种子文件（选本应用打开）：交给 BT 下载。 */
     private fun handleShare(intent: Intent?) {
         if (intent?.action == AppUpdate.ACTION_INSTALL) {           // 点了通知「新版本已经下好」。从最近任务里重新打开的不算
@@ -116,22 +117,8 @@ fun openWeb(ctx: Context, url: String) {
     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 }
 
-/** 手机自带的浏览器：vivo、OPPO（一加、realme）、小米、华为、荣耀、三星 */
-private val BUILTIN_BROWSERS = listOf("com.vivo.browser", "com.heytap.browser", "com.coloros.browser", "com.nearme.browser",
-    "com.android.browser", "com.mi.globalbrowser", "com.huawei.browser", "com.hihonor.browser", "com.sec.android.app.sbrowser")
-
-/** 打开安装包的下载地址。有 vivo、OPPO 用户反馈：同一个链接，用 Edge 下的安装包装不上，用手机自带的浏览器下的就能装
- *  （2026-12；一加 ColorOS 17 上用 Edge 下的 2.8.0 能装，所以只是个别手机）。默认浏览器是 Edge 时先试手机自带的，没有才用 Edge */
-fun openDownload(ctx: Context, url: String) {
-    val view = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    val now = runCatching {
-        ctx.packageManager.resolveActivity(Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE),
-            android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-    }.getOrNull().orEmpty()
-    if (now.startsWith("com.microsoft.emmx"))
-        for (p in BUILTIN_BROWSERS) if (runCatching { ctx.startActivity(Intent(view).setPackage(p)) }.isSuccess) return
-    openWeb(ctx, url)
-}
+// 本 fork 不提供应用内下载更新（查的是上游 Release，签名不同装不上），
+// 所以上游的 openDownload()（挑手机自带浏览器下安装包）和 BUILTIN_BROWSERS 一起删掉了。
 
 /** 一定用浏览器打开：直接打开网址的话，装了对应 App 的手机会被那个 App 接走（PikPak 的授权页要在浏览器里开） */
 fun openBrowser(ctx: Context, url: String): Boolean {

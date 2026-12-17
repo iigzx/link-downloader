@@ -133,11 +133,11 @@ fun openPanFile(ctx: Context, path: String, vm: MainViewModel) {
     }
 }
 
-/** 打开系统的「下载」文件夹（网盘文件在「下载/链接解析下载器/网盘」里） */
+/** 打开系统的「下载」文件夹（没开「所有文件访问权限」时网盘文件在「下载/Sparkdrop/网盘」里） */
 fun openDownloads(ctx: Context, vm: MainViewModel) {
     runCatching {
         ctx.startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }.onFailure { vm.toast("文件在「下载/${Storage.FOLDER}/网盘」") }
+    }.onFailure { vm.toast("文件在「${Storage.describePan(ctx)}」") }
 }
 
 // ================================================================ 首页：一个网盘分享

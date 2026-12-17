@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
@@ -16,22 +17,41 @@ import android.system.OsConstants
 import java.io.File
 
 /**
- * 保存到手机的「下载/链接解析下载器」文件夹（Android 10+ 不需要存储权限）。网盘文件在里面的「网盘」文件夹。
+ * 保存到手机的「下载/Sparkdrop」文件夹（Android 10+ 不需要存储权限）。网盘文件在里面的「网盘」文件夹。
  *
  * 保存位置（设置 → 下载 →「保存位置」，存在 settings 的 save_location / save_tree / save_hide）：
- *  - download（默认）：「下载/链接解析下载器」，图文在相册「图片/链接解析下载器」；
- *  - movies：视频存「影片/链接解析下载器」（个别手机的相册不显示「下载」里的视频），其余同默认；
+ *  - download（默认）：「下载/Sparkdrop」，图文在相册「图片/Sparkdrop」；
+ *  - movies：视频存「影片/Sparkdrop」（个别手机的相册不显示「下载」里的视频），其余同默认；
  *  - tree：用户自己选的文件夹（系统文件夹授权，可以选「.」开头的隐藏文件夹），视频、字幕、图文、封面都放这里；
  *    save_hide 开着时文件夹里放 .nomedia，相册不显示。
- * 网盘、磁力、Telegram 是 Go 引擎直接写文件，还在「下载/链接解析下载器」里（帮助里写明了）。
+ * 网盘、磁力、Telegram 是 Go 引擎按绝对路径直接写文件（见 panBase）：
+ *  - 有「所有文件访问权限」（MANAGE_EXTERNAL_STORAGE）时跟着保存位置走（tree 用 DocumentsContract 的路径）；
+ *  - 没权限时还是「下载/Sparkdrop」。禁用分类（flat）时不再建「网盘」「BT 种子」「Telegram」这些子文件夹。
  */
 object Storage {
-    const val FOLDER = "链接解析下载器"
+    const val FOLDER = "Sparkdrop"
     const val DANMAKU_FOLDER = "弹幕数据"
     const val SUBS_FOLDER = "字幕"          // 主文件夹里只放视频（用户要求）
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
     fun location(ctx: Context): String = prefs(ctx).getString("save_location", "download") ?: "download"
+
+    /**
+     * 禁用分类：所有文件平铺在同一个文件夹，不建「字幕」「弹幕数据」「图片」这些子文件夹。
+     * 默认关（和上游一样）。开着时 saveExtra / saveToPictures 不再往下建子文件夹。
+     */
+    fun flat(ctx: Context): Boolean = prefs(ctx).getBoolean("save_flat", false)
+
+    fun setFlat(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("save_flat", on).apply()
+
+    /**
+     * 「网盘分享内部也平铺」（方案 B，独立于禁用分类）：勾选文件夹下载时，不按分享里的子文件夹建目录，
+     * 里面的文件全部放进同一个文件夹。默认关（和上游一样）。重名文件由引擎自动改名成「名字 (1).ext」。
+     * 只管网盘分享（addShareTasks）；BT 种子、Telegram 另有各一层（种子名 / 频道名）。
+     */
+    fun panFlat(ctx: Context): Boolean = prefs(ctx).getBoolean("save_pan_flat", false)
+
+    fun setPanFlat(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("save_pan_flat", on).apply()
 
     /** 自己选的文件夹（选了「自选文件夹」、而且还有写权限时）；否则 null（存到默认位置） */
     fun tree(ctx: Context): Uri? {
@@ -65,7 +85,7 @@ object Storage {
         return listOf(root, path).filter { it.isNotEmpty() }.joinToString("/").ifEmpty { "选的文件夹" }
     }
 
-    /** 视频现在存在哪（给用户看）：「下载/链接解析下载器」「影片/链接解析下载器」「内部存储/Movies/.私密」 */
+    /** 视频现在存在哪（给用户看）：「下载/Sparkdrop」「影片/Sparkdrop」「内部存储/Movies/.私密」 */
     fun describe(ctx: Context): String = tree(ctx)?.let { treeLabel(it) } ?: when (location(ctx)) {
         "movies" -> "影片/$FOLDER"
         else -> "下载/$FOLDER"
@@ -73,6 +93,67 @@ object Storage {
 
     /** 字幕、弹幕数据存在哪（给用户看，见 saveExtra） */
     fun describeExtra(ctx: Context, subfolder: String): String = (tree(ctx)?.let { treeLabel(it) } ?: "下载/$FOLDER") + "/$subfolder"
+
+    // ---------------------------------------------------------------- 网盘 / 磁力 / Telegram（Go 引擎按绝对路径写）
+
+    /** 有没有「所有文件访问权限」（Android 11+ 的 MANAGE_EXTERNAL_STORAGE）。Android 10 走 requestLegacyExternalStorage，不用这个 */
+    fun allFiles(ctx: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return true
+        return runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
+    }
+
+    /** 自选文件夹（SAF）在文件系统上的真实路径：Go 引擎只会按绝对路径写。SD 卡或解析不了时返回 null */
+    private fun treePath(tree: Uri): String? {
+        val id = runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull() ?: return null
+        val vol = id.substringBefore(':')
+        val rel = id.substringAfter(':', "")
+        val base = when {
+            vol == "primary" -> Environment.getExternalStorageDirectory().path
+            vol.isEmpty() -> return null
+            else -> File("/storage", vol).takeIf { it.isDirectory }?.path ?: return null
+        }
+        return listOf(base, rel).filter { it.isNotEmpty() }.joinToString("/")
+    }
+
+    /** 网盘、磁力、Telegram 的根目录：跟着「保存位置」走。没有权限 / 路径拿不到时退回「下载/Sparkdrop」 */
+    fun panBase(ctx: Context): File {
+        val fallback = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), FOLDER)
+        if (!allFiles(ctx)) return fallback
+        return when (location(ctx)) {
+            "movies" -> File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), FOLDER)
+            "tree" -> tree(ctx)?.let { treePath(it) }?.let { File(it) } ?: fallback
+            else -> fallback
+        }
+    }
+
+    /** 网盘文件的文件夹：一般「<保存位置>/网盘」；禁用分类时直接平铺在保存位置里 */
+    fun panDir(ctx: Context): File = if (flat(ctx)) panBase(ctx) else File(panBase(ctx), "网盘")
+
+    /** 磁力 / 种子：一般「<保存位置>/BT 种子」（任务自己还有一层种子名的文件夹）；禁用分类时平铺 */
+    fun torrentDir(ctx: Context): File = if (flat(ctx)) panBase(ctx) else File(panBase(ctx), "BT 种子")
+
+    /** Telegram：一般「<保存位置>/Telegram」（里面按频道名建文件夹）；禁用分类时平铺 */
+    fun tgDir(ctx: Context): File = if (flat(ctx)) panBase(ctx) else File(panBase(ctx), "Telegram")
+
+    /** 网盘文件存在哪（给用户看）：「下载/Sparkdrop/网盘」/「MT2/mcp/网盘」/「下载/Sparkdrop」 */
+    fun describePan(ctx: Context): String = describeBase(ctx) + if (flat(ctx)) "" else "/网盘"
+
+    /** 磁力 / 种子存在哪（给用户看） */
+    fun describeTorrent(ctx: Context): String = describeBase(ctx) + if (flat(ctx)) "" else "/BT 种子"
+
+    /** Telegram 存在哪（给用户看） */
+    fun describeTg(ctx: Context): String = describeBase(ctx) + if (flat(ctx)) "" else "/Telegram"
+
+    /** 保存位置（给用户看，不含「网盘」这类子文件夹）。没「所有文件访问」时网盘只能存「下载/Sparkdrop」 */
+    private fun describeBase(ctx: Context): String {
+        if (allFiles(ctx)) {
+            when (location(ctx)) {
+                "movies" -> return "影片/$FOLDER"
+                "tree" -> tree(ctx)?.let { return treeLabel(it) }
+            }
+        }
+        return "下载/$FOLDER"
+    }
 
     /** 图文帖的图片存在哪（给用户看） */
     fun describePictures(ctx: Context): String = tree(ctx)?.let { treeLabel(it) } ?: "相册「$FOLDER」"
@@ -129,7 +210,7 @@ object Storage {
     private fun sha256(hash: java.security.MessageDigest) =
         "sha256:" + hash.digest().joinToString("") { "%02x".format(it) }
 
-    /** 下载好的视频、音频（主文件）：按保存位置存；GIF 是图片，存到相册（「图片/链接解析下载器」） */
+    /** 下载好的视频、音频（主文件）：按保存位置存；GIF 是图片，存到相册（「图片/Sparkdrop」） */
     fun saveMedia(ctx: Context, src: File, displayName: String, mime: String, isCancelled: () -> Boolean = { false }): Written {
         if (mime.startsWith("image/")) return saveToPictures(ctx, src, "", displayName, mime, isCancelled)
         tree(ctx)?.let { return writeToTree(ctx, it, "", displayName, mime) { out -> copy(src, out, isCancelled) } }
@@ -140,10 +221,12 @@ object Storage {
         return Written(saveToDownloads(ctx, src, displayName, mime, isCancelled = isCancelled))
     }
 
-    /** 字幕、弹幕数据这些附属文件：自选文件夹时放在它里面的子文件夹，否则在「下载/链接解析下载器/<子文件夹>」 */
+    /** 字幕、弹幕数据这些附属文件：自选文件夹时放在它里面的子文件夹，否则在「下载/Sparkdrop/<子文件夹>」
+     *  禁用分类时 subfolder 一律忽略，和主文件平铺在一起 */
     fun saveExtra(ctx: Context, src: File, displayName: String, mime: String, subfolder: String): Written {
-        tree(ctx)?.let { return writeToTree(ctx, it, subfolder, displayName, mime) { out -> copy(src, out) { false } } }
-        return Written(saveToDownloads(ctx, src, displayName, mime, subfolder))
+        val sub = if (flat(ctx)) "" else subfolder
+        tree(ctx)?.let { return writeToTree(ctx, it, sub, displayName, mime) { out -> copy(src, out) { false } } }
+        return Written(saveToDownloads(ctx, src, displayName, mime, sub))
     }
 
     private fun copy(src: File, out: java.io.OutputStream, isCancelled: () -> Boolean) {
@@ -262,7 +345,7 @@ object Storage {
         }
     }.getOrNull()?.takeIf { java.io.File(it).isFile }
 
-    /** [subfolder]：在「下载/链接解析下载器」下再建一层（如「弹幕数据」）。
+    /** [subfolder]：在「下载/Sparkdrop」下再建一层（如「弹幕数据」）。
      *  [isCancelled]：大文件复制中途点了「取消」就停下，写了一半的文件删掉（抛 CancellationException） */
     fun saveToDownloads(ctx: Context, src: File, displayName: String, mime: String, subfolder: String = "",
                         isCancelled: () -> Boolean = { false }): Uri {
@@ -270,17 +353,19 @@ object Storage {
         return save(ctx, MediaStore.Downloads.EXTERNAL_CONTENT_URI, dir, displayName, mime) { out -> copy(src, out, isCancelled) }
     }
 
-    /** 图文帖的图片（和实况视频）存到相册：「图片/链接解析下载器/<标题>/」。视频走视频库（同一个文件夹，相册里一起显示）。 */
+    /** 图文帖的图片（和实况视频）存到相册：「图片/Sparkdrop/<标题>/」。视频走视频库（同一个文件夹，相册里一起显示）。
+     *  禁用分类时不再按标题建子文件夹，全部平铺 */
     fun saveToPictures(ctx: Context, src: File, folder: String, displayName: String, mime: String,
                        isCancelled: () -> Boolean = { false }): Written {
-        tree(ctx)?.let { return writeToTree(ctx, it, folder, displayName, mime) { out -> copy(src, out, isCancelled) } }
-        val dir = "${Environment.DIRECTORY_PICTURES}/$FOLDER" + if (folder.isNotEmpty()) "/$folder" else ""
+        val sub = if (flat(ctx)) "" else folder
+        tree(ctx)?.let { return writeToTree(ctx, it, sub, displayName, mime) { out -> copy(src, out, isCancelled) } }
+        val dir = "${Environment.DIRECTORY_PICTURES}/$FOLDER" + if (sub.isNotEmpty()) "/$sub" else ""
         val collection = if (mime.startsWith("video/")) MediaStore.Video.Media.EXTERNAL_CONTENT_URI
                          else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         return Written(save(ctx, collection, dir, displayName, mime) { out -> copy(src, out, isCancelled) })
     }
 
-    /** 封面存到相册（「图片/链接解析下载器」），统一转成 JPG，相册和各种 App 都能直接看。 */
+    /** 封面存到相册（「图片/Sparkdrop」），统一转成 JPG，相册和各种 App 都能直接看。 */
     fun saveCover(ctx: Context, src: File, displayName: String): Written {
         val dir = "${Environment.DIRECTORY_PICTURES}/$FOLDER"
         val isJpeg = src.extension.lowercase() in setOf("jpg", "jpeg")

@@ -107,14 +107,16 @@ def new_output(commit):
 
 
 def outputs(out, ver):
-    return tuple(out / 'installer' / f'LinkDownloader-{ver}-{suffix}'
+    return tuple(out / 'installer' / f'Sparkdrop-{ver}-{suffix}'
                  for suffix in ('windows-setup.exe', 'windows.zip', 'android.apk'))
 
 
 def setup_stamp(stamp):
-    # Inno 的文件描述最多 60 字，给应用名留出位置。完整提交号随 _internal 一起装入。
+    # Inno 的文件描述最多 60 字，最多 60 字里要能放下「应用名 标记」。完整提交号随 _internal 一起装入。
+    # Sparkdrop 比上游名字长，提交号少留两位（可用长度按当前名字算，改名不用再动这里）。
     commit, _, rest = stamp.partition(' ')
-    return (commit[:12] + ' ' + rest).rstrip()
+    room = max(1, 60 - len(FOLDER_NAME) - 1 - len(rest) - 1)
+    return (commit[:min(12, room)] + ' ' + rest).rstrip()
 
 
 def verify(path, stamp):

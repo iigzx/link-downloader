@@ -54,7 +54,7 @@ MainWindow	按钮	视频分区
 MainWindow	按钮	视频号
 MainWindow	按钮	视频号 N
 MainWindow	按钮	解析新链接
-MainWindow	按钮	链接解析下载器 未登录 B站 · 设置与更多
+MainWindow	按钮	Sparkdrop 未登录 B站 · 设置与更多
 MainWindow	文字	N 个文件 · N MB · 云盘 N%
 MainWindow	文字	N 个文件 · N MB · 云盘上传失败
 MainWindow	文字	N 个文件 · N MB · 已传到云盘
@@ -82,7 +82,7 @@ MainWindow	文字	已完成
 MainWindow	文字	文件不在了
 MainWindow	文字	旧视频
 MainWindow	文字	旧视频.mpN
-MainWindow	文字	链接解析下载器
+MainWindow	文字	Sparkdrop
 MainWindow	输入	搜索标题、作者或平台
 
 [CardTest.test_download_from_card]
@@ -484,7 +484,7 @@ BiliLoginDialog	文字	B站扫码登录
 BiliLoginDialog	文字	B站长效登录
 BiliLoginDialog	文字	打开 哔哩哔哩 手机 App，点右上角扫一扫，扫描下方二维码并在手机上确认。网页扫码有效期约 N 天；想更久请用「长效登…
 BiliLoginDialog	文字	打开 哔哩哔哩 手机 App，点右上角扫一扫，扫描下方二维码并在手机上确认。长效登录：有效期约 N 天。手机上会显示「登…
-BiliLoginDialog	文字	登录信息只保存在本机（%APPDATA%\VideoDownloader），仅用于解析 B站 视频。
+BiliLoginDialog	文字	登录信息只保存在本机（%APPDATA%\Sparkdrop），仅用于解析 B站 视频。
 BiliLoginDialog	文字	等待扫码…
 
 [DialogTest.test_open_captcha]
@@ -716,7 +716,7 @@ TourPanel	文字	在抖音、B站、网盘等 App 或网页里，打开想下载
 TourPanel	文字	复制链接，粘贴，就能下载
 TourPanel	文字	新手引导 · N / N
 TourPanel	文字	能下载什么
-TourPanel	文字	默认在「下载\链接解析下载器」文件夹里。输入框下方左边的文件夹按钮 →「打开文件夹」或「更改保存位置」。网盘、种子、Te…
+TourPanel	文字	默认在「下载\Sparkdrop」文件夹里。输入框下方左边的文件夹按钮 →「打开文件夹」或「更改保存位置」。网盘、种子、Te…
 
 [DialogTest.test_open_update]
 MainWindow	按钮	B站扫码登录
@@ -734,7 +734,7 @@ UpdateDialog	文字	又一条
 UpdateDialog	文字	当前 N.N.N · 发布于 N 年 N 月 N 日 · 安装包 N MB
 UpdateDialog	文字	新功能
 UpdateDialog	文字	正在下载 N% · N MB / N MB
-UpdateDialog	文字	链接解析下载器 N.N.N
+UpdateDialog	文字	Sparkdrop N.N.N
 
 [MenuTest.test_account_menu]
 Dialog	按钮	取消 ¦ 退出登录
@@ -791,7 +791,7 @@ SettingsPanel	文字	设置、历史记录、登录信息、头像和日志都�
 SettingsPanel	文字	识别二维码（Apache N.N）
 SettingsPanel	文字	软件更新
 SettingsPanel	文字	还有问题？加 QQ 交流群 N，和其他用户、作者一起交流。
-SettingsPanel	文字	链接解析下载器
+SettingsPanel	文字	Sparkdrop
 SettingsPanel	文字	随包许可原文
 SettingsPanel	文字	音视频合并与转换（GPL）
 SettingsPanel	文字	预览版每天更新，网站改版后修得最快，偶尔会有新问题；一般用稳定版就够了
@@ -997,7 +997,7 @@ SettingsPanel	文字	登录检查
 SettingsPanel	文字	第一次用要先在 Google Cloud 创建一个自己的密钥（免费，约 N 分钟，只需做一次）
 SettingsPanel	文字	账号
 SettingsPanel	文字	软件只能看到、管理它自己上传的文件，碰不到你云盘里的其它内容
-SettingsPanel	文字	链接解析下载器 / 视频分区 / 平台 / 年-月 链接解析下载器 / 网盘分区 / 网盘名 / 年-月 认不出来源平台…
+SettingsPanel	文字	Sparkdrop / 视频分区 / 平台 / 年-月 Sparkdrop / 网盘分区 / 网盘名 / 年-月 认不出来源平台…
 
 [PageTest.test_settings_core]
 SettingsPanel	文字	内核已是最新版本。

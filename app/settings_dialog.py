@@ -1045,8 +1045,8 @@ class SettingsPanel(ui.Overlay):
                   '已经下好的视频、网盘文件，右键选「上传到谷歌云盘」。进度显示在对应的下载任务上。')
         self._row(lay, '上传后保留本地文件', '关闭后，上传成功的文件会移到回收站（可以从回收站恢复）',
                   self._toggle('cloud_keep_local'), tip=False)
-        self._row(lay, '云盘里的位置', '链接解析下载器 / 视频分区 / 平台 / 年-月\n'
-                  '链接解析下载器 / 网盘分区 / 网盘名 / 年-月\n认不出来源平台的网站放在「其他网站」',
+        self._row(lay, '云盘里的位置', 'Sparkdrop / 视频分区 / 平台 / 年-月\n'
+                  'Sparkdrop / 网盘分区 / 网盘名 / 年-月\n认不出来源平台的网站放在「其他网站」',
                   self._cloud_open_btn)
         self._section(lay, '帮助')
         self._row(lay, '使用教程与常见问题', '第一次用要先在 Google Cloud 创建一个自己的密钥（免费，约 10 分钟，只需做一次）',
@@ -1231,7 +1231,7 @@ class SettingsPanel(ui.Overlay):
 
     def _import_legacy(self):
         """2.1 之前的版本把数据放在程序文件夹里：选那个文件夹，把设置、历史、登录信息、头像搬过来。"""
-        src = QFileDialog.getExistingDirectory(self.win, '选择旧版「链接解析下载器 / 视频解析下载器」所在的文件夹')
+        src = QFileDialog.getExistingDirectory(self.win, '选择旧版「Sparkdrop / 视频解析下载器」所在的文件夹')
         if not src:
             return
         if os.path.normcase(os.path.abspath(src)) == os.path.normcase(os.path.abspath(DATA)):

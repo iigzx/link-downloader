@@ -164,6 +164,7 @@ type params struct {
 	DirID      string           `json:"dirId"`
 	Entries    []share.Entry    `json:"entries"`
 	SaveDir    string           `json:"saveDir"`
+	Flat       bool             `json:"flat"` // 平铺：不按分享里的子文件夹建目录（安卓版「网盘分享里的子文件夹也平铺」，电脑版不传就是 false）
 	Provider   string           `json:"provider"`
 	QRID       string           `json:"qrId"`
 	Token      string           `json:"token"`
@@ -309,7 +310,7 @@ var methods = map[string]method{
 		return s.core.ListShareTree(ctx, p.SessionID, p.IDs)
 	}},
 	"addShareTasks": {inline: false, run: func(s *server, ctx context.Context, p params) (any, error) {
-		return s.core.AddShareTasks(ctx, p.SessionID, p.Entries, p.SaveDir)
+		return s.core.AddShareTasksFlat(ctx, p.SessionID, p.Entries, p.SaveDir, p.Flat)
 	}},
 	"closeShare": {inline: true, run: func(s *server, ctx context.Context, p params) (any, error) {
 		s.core.CloseShare(p.SessionID)

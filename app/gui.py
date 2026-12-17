@@ -1347,11 +1347,11 @@ def setup_app(argv):
     return app
 
 
-# 任务栏分组、系统通知都认这个 ID；沿用旧名字（改了的话已经固定到任务栏的图标就认不出了）。
+# 任务栏分组、系统通知都认这个 ID。
 # 通知最上面那行的软件名和小图标，Windows 是去开始菜单里找带这个 ID 的快捷方式（安装包建的快捷方式带上了，
-# 见 installer.iss）；找不到就直接显示 ID 原文「VideoDownloader.App」（绿色版、源码运行）。
+# 见 installer.iss）；找不到就直接显示 ID 原文「Sparkdrop.App」（绿色版、源码运行）。
 # 注册表 HKCU\Software\Classes\AppUserModelId\<ID> 里登记名字对托盘通知不起作用（实测过）
-APP_ID = 'VideoDownloader.App'
+APP_ID = 'Sparkdrop.App'
 
 
 def run(instance=None):

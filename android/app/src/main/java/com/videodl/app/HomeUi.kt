@@ -60,7 +60,7 @@ internal fun Drawer(vm: MainViewModel, page: String, onNavigate: (String) -> Uni
             Row(Modifier.fillMaxWidth().height(72.dp).padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spark(26.dp)
                 Spacer(Modifier.width(10.dp))
-                Text("链接解析下载器", fontFamily = Serif, fontSize = 26.sp, color = P.text, maxLines = 1, modifier = Modifier.weight(1f))
+                Text("Sparkdrop", fontFamily = Serif, fontSize = 26.sp, color = P.text, maxLines = 1, modifier = Modifier.weight(1f))
                 RoundIcon(LineIcons.Search, { onNavigate("search") }, size = 46.dp, iconSize = 24.dp, tint = P.text)
             }
             LazyColumn(Modifier.weight(1f)) {

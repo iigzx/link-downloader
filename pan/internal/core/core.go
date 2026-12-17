@@ -392,6 +392,12 @@ func (c *Core) ListShareTree(ctx context.Context, sid string, dirIDs []string) (
 // AddShareTasks 把选中的文件和文件夹（会展开成里面的所有文件）加入下载队列，
 // 并在 saveDir 下按分享里的目录结构保存。
 func (c *Core) AddShareTasks(ctx context.Context, sid string, entries []share.Entry, saveDir string) (AddResult, error) {
+	return c.AddShareTasksFlat(ctx, sid, entries, saveDir, false)
+}
+
+// AddShareTasksFlat 同 AddShareTasks；flat 为 true 时不按分享里的子文件夹建目录，文件全部平铺在 saveDir 里
+// （重名的由队列的 UniquePath 改成「名字 (1).ext」，不会覆盖）。
+func (c *Core) AddShareTasksFlat(ctx context.Context, sid string, entries []share.Entry, saveDir string, flat bool) (AddResult, error) {
 	ctx = c.captchaContext(ctx)
 	res := AddResult{Added: []queue.TaskView{}, Errors: []string{}}
 	s, err := c.session(sid)
@@ -432,12 +438,16 @@ func (c *Core) AddShareTasks(ctx context.Context, sid string, entries []share.En
 			res.Errors = append(res.Errors, fmt.Sprintf("%s：%v", f.Name, err))
 			continue
 		}
+		dir := saveDir
+		if !flat {
+			dir = localDir(saveDir, f.Path)
+		}
 		reqs = append(reqs, queue.AddRequest{
 			Provider:  s.link.Provider,
 			Source:    src,
 			Name:      f.Name,
 			NameFixed: true,
-			SaveDir:   localDir(saveDir, f.Path),
+			SaveDir:   dir,
 			Root:      saveDir,
 			Size:      f.Size,
 		})

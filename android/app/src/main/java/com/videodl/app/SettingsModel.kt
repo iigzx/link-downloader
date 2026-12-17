@@ -2,6 +2,7 @@ package com.videodl.app
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import androidx.compose.runtime.getValue
@@ -193,6 +194,8 @@ internal class SettingsModel(private val vm: MainViewModel) {
     var saveLocation by mutableStateOf(vm.prefs.getString("save_location", "download") ?: "download")
     var saveTreeLabel by mutableStateOf("")      // 自己选的文件夹（给用户看）；空 = 没选或者授权没了
     var saveHide by mutableStateOf(vm.prefs.getBoolean("save_hide", false))
+    /** 「所有文件访问权限」：网盘 / 磁力 / Telegram 要跟着保存位置走就得有它（引擎只能按绝对路径写） */
+    var allFileAccess by mutableStateOf(Storage.allFiles(vm.getApplication()))
 
     /** 进设置页、回到 App 时刷新：自选文件夹被删了 / 授权没了的话，界面上提示重新选（下载会先存到默认位置） */
     fun refreshSaveLocation() {
@@ -200,19 +203,21 @@ internal class SettingsModel(private val vm: MainViewModel) {
         saveLocation = Storage.location(app)
         val s = vm.prefs.getString("save_tree", "").orEmpty()
         saveTreeLabel = if (s.isNotEmpty() && Storage.tree(app) != null) Storage.treeLabel(Uri.parse(s)) else ""
+        allFileAccess = Storage.allFiles(app)
     }
 
     fun chooseSaveLocation(loc: String) {
         vm.prefs.edit().putString("save_location", loc).apply()
         refreshSaveLocation()
-        vm.toast("以后下载的视频存到「${Storage.describe(vm.getApplication())}」")
+        vm.toast("以后下载的视频存到「${Storage.describe(vm.getApplication())}」" +
+            if (allFileAccess) "，网盘、磁力、Telegram 也跟着" else "")
     }
 
     fun onSaveTreePicked(uri: Uri) {
         val app = vm.getApplication<Application>()
         val ok = runCatching { Storage.chooseTree(app, uri) }.onFailure { android.util.Log.w("videodl", "选文件夹失败", it) }.isSuccess
         refreshSaveLocation()
-        vm.toast(if (ok && saveTreeLabel.isNotEmpty()) "以后下载的视频、图片、字幕存到「$saveTreeLabel」"
+        vm.toast(if (ok && saveTreeLabel.isNotEmpty()) "以后下载的视频、图片、字幕存到「$saveTreeLabel」" + if (allFileAccess) "，网盘、磁力、Telegram 也跟着" else ""
               else "没能使用这个文件夹，换一个试试（「下载」「Movies」「DCIM」等文件夹里新建一个都可以）")
     }
 
@@ -220,6 +225,41 @@ internal class SettingsModel(private val vm: MainViewModel) {
         saveHide = on
         vm.prefs.edit().putBoolean("save_hide", on).apply()
         vm.viewModelScope.launch(Dispatchers.IO) { Storage.applyHide(vm.getApplication()) }
+    }
+
+    // ------------------------------------------------------------ 禁用分类（本 fork 新增，上游没有）
+
+    /** 禁用分类：所有文件平铺在同一个文件夹，不建「字幕」「弹幕数据」「图片」这些子文件夹 */
+    var saveFlat by mutableStateOf(Storage.flat(vm.getApplication()))
+
+    fun toggleSaveFlat(on: Boolean) {
+        saveFlat = on
+        Storage.setFlat(vm.getApplication(), on)
+        vm.toast(if (on) "已禁用分类：字幕、弹幕、图片、网盘文件都和视频放在同一个文件夹"
+              else "已恢复分类：字幕、弹幕、图片、网盘各放自己的子文件夹")
+    }
+
+    /** 「网盘分享内部也平铺」：分享里的子文件夹不建，里面的文件全放同一个文件夹（独立于「禁用分类」） */
+    var panFlat by mutableStateOf(Storage.panFlat(vm.getApplication()))
+
+    fun togglePanFlat(on: Boolean) {
+        panFlat = on
+        Storage.setPanFlat(vm.getApplication(), on)
+        vm.toast(if (on) "网盘分享里的子文件夹也平铺：里面的文件不再按分享的目录结构建文件夹"
+              else "网盘分享恢复按原来的子文件夹结构保存")
+    }
+
+    /** 去系统设置里开「所有文件访问权限」（网盘引擎按绝对路径写文件，要它才能存到保存位置） */
+    fun openAllFileAccess(ctx: Context) {
+        val pkg = "package:${ctx.packageName}"
+        val ok = runCatching {
+            ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse(pkg))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
+        if (!ok) runCatching {
+            ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure { vm.toast("请在 系统设置 → 应用 → 本应用 → 权限 里允许「所有文件访问」") }
     }
 
     fun toggleShowHdr(on: Boolean) {

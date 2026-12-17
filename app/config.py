@@ -80,15 +80,19 @@ def app_root():
 
 
 def data_root():
-    """用户数据目录 %APPDATA%\\VideoDownloader：设置、下载历史、未完成的任务、网站登录信息、头像、日志、内核更新。
+    """用户数据目录 %APPDATA%\\Sparkdrop：设置、下载历史、未完成的任务、网站登录信息、头像、日志、内核更新。
     装在 Program Files 里也能写；卸载 / 升级软件不会丢。B站登录和网盘账号本来就在这里。"""
-    return os.path.join(os.environ.get('APPDATA') or os.path.expanduser('~'), 'VideoDownloader')
+    return os.path.join(os.environ.get('APPDATA') or os.path.expanduser('~'), 'Sparkdrop')
+
+
+# 改名前的数据目录（VideoDownloader）。第一次启动新版时整份复制过来，旧目录保留不删。
+OLD_DATA = os.path.join(os.environ.get('APPDATA') or os.path.expanduser('~'), 'VideoDownloader')
 
 
 ROOT = app_root()
 DATA = data_root()
 CONFIG_PATH = os.path.join(DATA, 'config.json')
-DEFAULT_DOWNLOAD_DIR = os.path.join(os.path.expanduser('~'), 'Downloads', '链接解析下载器')
+DEFAULT_DOWNLOAD_DIR = os.path.join(os.path.expanduser('~'), 'Downloads', 'Sparkdrop')
 
 # 2.1 之前这些数据放在程序文件夹里
 LEGACY_ITEMS = ('config.json', 'history.db', 'history.db-wal', 'history.db-shm', 'tasks.json', 'cookies', 'avatar')
@@ -125,6 +129,21 @@ def import_legacy(src, overwrite=True, dest=DATA):
     return done
 
 
+def _migrate_from_old_name():
+    """从改名前的数据目录（%APPDATA%\\VideoDownloader）整份复制过来。
+    只在新的 Sparkdrop 目录还没数据时做一次；旧目录保留不删，用户自己决定何时清理。"""
+    if os.path.isdir(DATA) and os.listdir(DATA):
+        return
+    if not os.path.isdir(OLD_DATA):
+        return
+    try:
+        shutil.copytree(OLD_DATA, DATA, dirs_exist_ok=True)
+        with open(os.path.join(DATA, 'migrated_from_old_name.txt'), 'w', encoding='utf-8') as f:
+            f.write(OLD_DATA)
+    except OSError:
+        pass
+
+
 def _auto_migrate():
     """第一次用新版：数据目录里还没有设置和历史，就从旧版的程序文件夹搬过来（取最近用过的那份，原文件保留）。"""
     if has_legacy_data(DATA):
@@ -157,6 +176,7 @@ def _apply_pending():
 
 
 try:
+    _migrate_from_old_name()          # 必须在 makedirs 之前：新目录一建出来就是「已有数据」，会跳过迁移
     os.makedirs(DATA, exist_ok=True)
     _apply_pending()
     _auto_migrate()

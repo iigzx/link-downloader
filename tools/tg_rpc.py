@@ -11,10 +11,12 @@ import sys
 import threading
 import time
 
+import _utf8_console  # noqa: F401  控制台编码不是 UTF-8 时切成 UTF-8
+
 box = os.path.abspath(sys.argv[1])
 reqs = json.load(open(sys.argv[2], encoding='utf-8'))
 quiet = '--quiet-events' in sys.argv
-data = os.path.join(box, 'VideoDownloader', 'pan')
+data = os.path.join(box, 'Sparkdrop', 'pan')
 dl = os.path.join(box, 'dl')
 os.makedirs(data, exist_ok=True)
 os.makedirs(dl, exist_ok=True)

@@ -1542,7 +1542,7 @@ class StartTest(unittest.TestCase):
     def _probe(self, body):
         # 在独立进程走真正的 run 和退出流程，超时也只影响测试进程。
         with tempfile.TemporaryDirectory(prefix='vd-test-') as box, mock.patch.object(subprocess.Popen, '__init__', kit.POPEN):
-            data = os.path.join(box, 'VideoDownloader')
+            data = os.path.join(box, 'Sparkdrop')
             os.mkdir(data)
             with open(os.path.join(data, 'config.json'), 'w', encoding='utf-8') as f:
                 json.dump(kit.QUIET, f)
@@ -1639,7 +1639,7 @@ sys.argv = ['main.py']
         """真的从 main.py 启动（上面的窗口是 guikit 自己搭的，不走 main.py 和 gui.run()，那几行改坏了看不出来）：
         不用屏幕、不连网、不开网盘引擎，数据放在另一个临时文件夹，窗口出来 1.5 秒后退出"""
         with tempfile.TemporaryDirectory(prefix='vd-test-') as box, mock.patch.object(subprocess.Popen, '__init__', kit.POPEN):
-            data = os.path.join(box, 'VideoDownloader')
+            data = os.path.join(box, 'Sparkdrop')
             os.mkdir(data)
             with open(os.path.join(data, 'config.json'), 'w', encoding='utf-8') as f:
                 json.dump(kit.QUIET, f)

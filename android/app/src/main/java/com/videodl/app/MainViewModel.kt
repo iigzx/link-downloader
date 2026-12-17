@@ -171,10 +171,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var saveLocation by settingsModel::saveLocation
     var saveTreeLabel by settingsModel::saveTreeLabel
     var saveHide by settingsModel::saveHide
+    var allFileAccess by settingsModel::allFileAccess
+    var saveFlat by settingsModel::saveFlat
+        private set
+    var panFlat by settingsModel::panFlat
+        private set
     fun refreshSaveLocation() = settingsModel.refreshSaveLocation()
     fun chooseSaveLocation(loc: String) = settingsModel.chooseSaveLocation(loc)
     fun onSaveTreePicked(uri: Uri) = settingsModel.onSaveTreePicked(uri)
     fun toggleSaveHide(on: Boolean) = settingsModel.toggleSaveHide(on)
+    fun toggleSaveFlat(on: Boolean) = settingsModel.toggleSaveFlat(on)
+    fun togglePanFlat(on: Boolean) = settingsModel.togglePanFlat(on)
+    fun openAllFileAccess(ctx: Context) = settingsModel.openAllFileAccess(ctx)
     fun toggleShowHdr(on: Boolean) = settingsModel.toggleShowHdr(on)
     fun chooseConnections(n: Int) = settingsModel.chooseConnections(n)
     fun chooseCodecPref(pref: String) = settingsModel.chooseCodecPref(pref)

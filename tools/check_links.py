@@ -19,6 +19,8 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+import _utf8_console  # noqa: E402,F401  控制台编码不是 UTF-8 时切成 UTF-8，免得 print 中文崩
+
 PROBE_BYTES = 64 * 1024
 TIMEOUT = 120
 

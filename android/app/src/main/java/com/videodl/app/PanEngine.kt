@@ -2,7 +2,6 @@ package com.videodl.app
 
 import android.app.Application
 import android.content.Context
-import android.os.Environment
 import android.os.Handler
 import android.os.SystemClock
 import android.os.Looper
@@ -54,7 +53,7 @@ data class PanTask(val id: String, val provider: String, val name: String, val s
 /**
  * 网盘下载引擎：和电脑版是同一个 Go 程序（源码在项目根目录的 pan/），编译成 libpanengine.so 随 App 安装。
  * App 启动它，通过标准输入 / 输出一行一个 JSON 通信（协议见 pan/cmd/pan-engine/main.go）。
- * 负责百度网盘、夸克网盘、123云盘、Mega、PikPak 的分享解析、扫码登录和多连接下载；文件直接写进「下载/链接解析下载器/网盘」。
+ * 负责百度网盘、夸克网盘、123云盘、Mega、PikPak 的分享解析、扫码登录和多连接下载；文件直接写进「下载/Sparkdrop/网盘」。
  * 数据（任务列表、加密的账号）在 App 私有目录 files/pan，加密密钥由 Android Keystore 保管。
  */
 object PanEngine {
@@ -134,9 +133,9 @@ object PanEngine {
     private val restarts = EngineRestarts()
     private var generation = 0L
 
-    /** 网盘文件保存在「下载/链接解析下载器/网盘」（按网盘分子文件夹，里面按分享的目录结构）。 */
-    fun downloadRoot(): File =
-        File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "${Storage.FOLDER}/网盘")
+    /** 网盘文件保存在「<保存位置>/网盘」（按网盘分子文件夹，里面按分享的目录结构）。
+     *  没「所有文件访问权限」时仍在「下载/Sparkdrop/网盘」；禁用分类时去掉「网盘」这一层 */
+    fun downloadRoot(ctx: Context): File = Storage.panDir(ctx)
 
     @Synchronized
     fun start(ctx: Application) {
@@ -152,7 +151,7 @@ object PanEngine {
             return
         }
         val ver = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: ""
-        val pb = ProcessBuilder(exe.path, "-data", data.path, "-download", downloadRoot().path, "-app-version", ver)
+        val pb = ProcessBuilder(exe.path, "-data", data.path, "-download", downloadRoot(ctx).path, "-app-version", ver)
         pb.environment()["PAN_ENGINE_KEY"] = key
         val p = try {
             pb.start()

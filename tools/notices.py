@@ -137,7 +137,7 @@ def check_archive(path, data=None):
     data = data or check_sources()
     mobile = path.suffix == '.apk'
     platform = 'android' if mobile else 'windows'
-    prefix = 'assets/' if mobile else '链接解析下载器/_internal/'
+    prefix = 'assets/' if mobile else 'Sparkdrop/_internal/'
     with ZipFile(path) as archive:
         for key in ('common', platform):
             name = prefix + 'notices/' + key + '.txt'

@@ -578,9 +578,12 @@ class PanModel(private val vm: MainViewModel, private val app: Application) {
     }
 
     // ---- 下载
-    /** BT 种子放在「下载/链接解析下载器/BT 种子」（和「网盘」「Telegram」并列），网盘的在「网盘/<网盘名>」 */
-    fun saveDir(provider: String) = if (provider == "torrent") File(PanEngine.downloadRoot().parentFile, "BT 种子").path
-        else File(PanEngine.downloadRoot(), PAN_PROVIDERS[provider] ?: provider).path
+    /** BT 种子放在「<保存位置>/BT 种子」，网盘的在「<保存位置>/网盘/<网盘名>」。
+     *  禁用分类时都不建这些子文件夹，直接放保存位置里 */
+    fun saveDir(provider: String): String =
+        if (provider == "torrent") Storage.torrentDir(app).path
+        else if (Storage.flat(app)) Storage.panBase(app).path
+        else File(Storage.panDir(app), PAN_PROVIDERS[provider] ?: provider).path
 
     fun download(s: PanShare) {
         if (s.adding || s.state != "list") return
@@ -593,7 +596,7 @@ class PanModel(private val vm: MainViewModel, private val app: Application) {
         if (s.note.isNotEmpty()) { vm.toast(s.note); return }
         val dir = File(saveDir(s.provider))
         if (!dir.isDirectory && !dir.mkdirs()) {
-            vm.toast("没法写入「下载/${Storage.FOLDER}/网盘」：请在系统设置里允许本应用使用存储空间")
+            vm.toast("没法写入「${Storage.describePan(app)}」：请在系统设置里允许本应用使用存储空间")
             return
         }
         s.adding = true
@@ -605,7 +608,7 @@ class PanModel(private val vm: MainViewModel, private val app: Application) {
         val entries = JSONArray(picked.map { it.entry })
         val addedBatch = transfers.Addition(s.provider, title, s.shareUrl(), dir.path, owner)
         s.req = PanEngine.call("addShareTasks", JSONObject().put("sessionId", s.session).put("entries", entries)
-            .put("saveDir", dir.path), save = addedBatch::save) { r, e ->
+            .put("saveDir", dir.path).put("flat", Storage.panFlat(app)), save = addedBatch::save) { r, e ->
             s.req = 0
             s.adding = false
             s.addNote = ""

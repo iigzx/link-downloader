@@ -47,7 +47,7 @@ class UpdateTest(unittest.TestCase):
         """文件哈希全对也可能不能用。不能把坏包的一部分和内置版混起来。"""
         for problem in ('raise RuntimeError("broken module")', 'class YoutubeDL: pass'):
             with self.subTest(problem=problem), tempfile.TemporaryDirectory(dir=_BOX) as appdata:
-                root = Path(appdata, 'VideoDownloader')
+                root = Path(appdata, 'Sparkdrop')
                 root.mkdir()
                 (root / 'config.json').write_bytes(b'{}')
                 neighbor = root / 'core_update.mine'
@@ -77,7 +77,7 @@ assert cu.current_version() != '2099.01.01'
     def test_usable_update(self):
         import importlib.util
         with tempfile.TemporaryDirectory(dir=_BOX) as appdata:
-            root = Path(appdata, 'VideoDownloader')
+            root = Path(appdata, 'Sparkdrop')
             root.mkdir()
             (root / 'config.json').write_bytes(b'{}')
             folder = root / 'core_update.next'

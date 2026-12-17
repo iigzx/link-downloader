@@ -172,6 +172,7 @@ fun TgShareCard(s: TgShare, vm: MainViewModel) {
 @Composable
 private fun TgShareBody(s: TgShare, vm: MainViewModel) {
     val tg = vm.tg
+    val ctx = LocalContext.current
     val counts = TG_KINDS.filter { (s.counts[it] ?: 0) > 0 }
     val r = s.res
     val about = r?.optString("about").orEmpty()
@@ -266,7 +267,7 @@ private fun TgShareBody(s: TgShare, vm: MainViewModel) {
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundIcon(LineIcons.X, { tg.remove(s) }, size = 38.dp, iconSize = 19.dp)
         Spacer(Modifier.width(6.dp))
-        Text(if (s.adding) "正在添加…" else "存到 下载/${Storage.FOLDER}/Telegram", fontSize = 12.sp,
+        Text(if (s.adding) "正在添加…" else "存到 ${Storage.describeTg(ctx)}", fontSize = 12.sp,
             color = if (s.adding) P.brand else P.text4, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(6.dp))
         PrimaryButton(if (picked.size > 1) "下载 ${picked.size} 个" else "下载", icon = LineIcons.Download,

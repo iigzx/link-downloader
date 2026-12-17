@@ -90,7 +90,7 @@ internal class CommentModel(private val vm: MainViewModel) {
                         job.result = res
                         job.frac = 1f
                         rememberComments(listOf(commentKey(job.url), r.optString("key")), res)
-                        if (!job.shown) { vm.toast("「${res.title.take(16)}」的评论已保存，在「下载/链接解析下载器/评论」"); job.shown = true }
+                        if (!job.shown) { vm.toast("「${res.title.take(16)}」的评论已保存，在「下载/Sparkdrop/评论」"); job.shown = true }
                     }
                     else -> {
                         job.error = r.optString("error").ifEmpty { "保存文件失败：" + (saved?.exceptionOrNull()?.message ?: "") }

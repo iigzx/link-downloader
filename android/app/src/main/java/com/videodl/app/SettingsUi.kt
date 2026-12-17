@@ -97,10 +97,11 @@ internal fun DownloadOptionRows(vm: MainViewModel) {
     }
 }
 
-/** 设置 → 下载 → 保存位置：默认「下载/链接解析下载器」/「影片/链接解析下载器」/ 自己选的文件夹（可以是隐藏文件夹） */
+/** 设置 → 下载 → 保存位置：默认「下载/Sparkdrop」/「影片/Sparkdrop」/ 自己选的文件夹（可以是隐藏文件夹） */
 @Composable
 private fun SaveLocationRows(vm: MainViewModel) {
     LaunchedEffect(Unit) { vm.refreshSaveLocation() }
+    val ctx = LocalContext.current
     val pickTree = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) vm.onSaveTreePicked(uri)
     }
@@ -127,7 +128,24 @@ private fun SaveLocationRows(vm: MainViewModel) {
             Switch(vm.saveHide, { vm.toggleSaveHide(it) })
         }
     }
-    Text("网盘、磁力和 Telegram 下载的文件还在「下载/${Storage.FOLDER}」里；改保存位置只影响以后的下载",
+    if (!vm.allFileAccess) {
+        SettingsRow(LineIcons.Folder, "让网盘文件也跟着这个位置",
+            "网盘、磁力、Telegram 是下载引擎按文件路径直接写的，要允许「所有文件访问」才能换文件夹。" +
+                "不打开也能用：它们继续存「下载/${Storage.FOLDER}」",
+            subtitleColor = P.warn, onClick = { vm.openAllFileAccess(ctx) })
+    }
+    SettingsRow(LineIcons.Folder, "禁用分类", if (vm.saveFlat)
+                "所有文件平铺在同一个文件夹，不建子文件夹（网盘、磁力、Telegram 也不建「网盘」「BT 种子」「Telegram」）"
+                else "关：字幕、弹幕数据、图片、网盘各放自己的子文件夹") {
+        Switch(vm.saveFlat, { vm.toggleSaveFlat(it) })
+    }
+    SettingsRow(LineIcons.Folder, "网盘分享里的子文件夹也平铺", if (vm.panFlat)
+                "分享里的目录结构不建：勾选文件夹下载时，里面的文件全部放进同一个文件夹（重名的自动改名成「名字 (1)」）"
+                else "关：按分享里原来的子文件夹结构保存（例如「Y-鱼肉/6.mp3」）", divider = false) {
+        Switch(vm.panFlat, { vm.togglePanFlat(it) })
+    }
+    val panWhere = if (vm.allFileAccess) "网盘、磁力和 Telegram 也跟着这个位置" else "网盘、磁力和 Telegram 仍在「下载/${Storage.FOLDER}」里"
+    Text("$panWhere（${Storage.describePan(ctx)}）；改保存位置只影响以后的下载",
         fontSize = 12.sp, color = P.text3, lineHeight = 17.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
 }
 
@@ -360,7 +378,7 @@ internal fun SettingsScreen(vm: MainViewModel, chooseAvatar: () -> Unit, back: (
             if (section == "help") HelpContent(vm)
             if (section == "about") SettingsGroup {
                 val rel = vm.appRelease
-                SettingsRow(LineIcons.Info, "版本", "链接解析下载器 ${vm.appVersion}" +
+                SettingsRow(LineIcons.Info, "版本", "Sparkdrop ${vm.appVersion}" +
                         (if (vm.appCheckStatus.isNotEmpty()) " · ${vm.appCheckStatus}" else "") +
                         (if (rel == null) "\n点击检查新版本" else "\n点击查看新版本"),
                     subtitleColor = if (rel != null) P.accent else null,
@@ -368,7 +386,7 @@ internal fun SettingsScreen(vm: MainViewModel, chooseAvatar: () -> Unit, back: (
                     if (vm.appCheckBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = P.text3)
                     else LIcon(LineIcons.ChevronRight, P.text3, 18.dp)
                 }
-                SettingsRow(null, "打开 App 时检查新版本", "有新版本时在首页顶部提示，也可以选择跳过这个版本", subtitleIsTip = true) {
+                SettingsRow(null, "打开 App 时检查上游有没有新版本", "有新版本时在首页顶部提示。本软件是个人修改版，只提醒、不在软件内下载安装（签名不同装不上），点提示会打开 GitHub 看更新说明", subtitleIsTip = true) {
                     Switch(vm.checkAppUpdate, { vm.changeCheckAppUpdate(it) })
                 }
                 SettingsRow(LineIcons.Chat, "QQ 交流群 $QQ_GROUP", "和其他用户、作者一起交流；遇到问题也可以在群里问",

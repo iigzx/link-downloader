@@ -13,7 +13,7 @@ STEPS = [
      'https://console.cloud.google.com/apis/library/drive.googleapis.com'),
     ('设置授权页面',
      '打开 Google Auth Platform，点「开始」（Get started）：\n'
-     '· 应用名称：随便填，比如「链接解析下载器」\n'
+     '· 应用名称：随便填，比如「Sparkdrop」\n'
      '· 用户支持邮箱、联系邮箱：选你自己的 Gmail\n'
      '· 受众群体（Audience）：选「外部」（External）\n'
      '勾选同意条款，点「创建」。注意：品牌页里不要上传应用徽标（上传了就要谷歌审核）。',

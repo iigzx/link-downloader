@@ -1,0 +1,138 @@
+# 构建 Windows 电脑版（安装包 + 免安装 zip）
+#
+# 触发：手动 Run workflow，或推 v* tag（自动挂到 Release）
+#
+# 仓库 Secrets（可选，和 build-android.yml 共用）：
+#   KEYSTORE_* 用不上，电脑版没有代码签名
+name: 构建电脑版
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write          # 打 tag 时传产物到 Release
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  exe:
+    name: Windows 安装包
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # 版本号单一来源：app/__init__.py 的 APP_VERSION
+      - name: 读取版本号
+        id: ver
+        run: |
+          V=$(sed -n "s/^APP_VERSION *= *'\([^']*\)'.*/\1/p" app/__init__.py)
+          [ -n "$V" ] || { echo "app/__init__.py 里没找到 APP_VERSION"; exit 1; }
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "版本：$V"
+
+      - uses: actions/setup-python@v5
+        id: py
+        with:
+          python-version: '3.13'
+
+      # 网盘引擎是 Go 写的：打包.bat 会调 go build 生成 pan/bin/pan-engine.exe
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: pan/go.mod
+          cache-dependency-path: pan/go.sum
+
+      - name: 安装 Python 依赖
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      # ffmpeg 在 .gitignore 里（本地下载的），CI 自己拉一份
+      # Windows runner 没有 unzip 命令，用 Python 的标准库解压
+      - name: 下载 ffmpeg
+        run: |
+          curl -fsSL -o ffmpeg.zip https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+          python - <<'EOF'
+          import pathlib, shutil, zipfile
+          with zipfile.ZipFile("ffmpeg.zip") as z:
+              z.extractall("ffmpeg_tmp")
+          src = next(p for p in pathlib.Path("ffmpeg_tmp").rglob("bin") if p.is_dir())
+          dst = pathlib.Path("ffmpeg"); dst.mkdir(exist_ok=True)
+          for exe in ("ffmpeg.exe", "ffprobe.exe"):
+              shutil.copy2(src / exe, dst / exe)
+              print("copied", exe, (dst / exe).stat().st_size, "bytes")
+          shutil.rmtree("ffmpeg_tmp", ignore_errors=True)
+          pathlib.Path("ffmpeg.zip").unlink(missing_ok=True)
+          EOF
+          ./ffmpeg/ffmpeg.exe -version | head -1
+
+      # build.spec 里 binaries 指向 pan/bin/pan-engine.exe
+      - name: 编译网盘引擎
+        run: |
+          cd pan
+          go build -tags nowebtorrent,purego_utp -trimpath -ldflags "-s -w" -o bin/pan-engine.exe ./cmd/pan-engine
+          ls -lh bin/pan-engine.exe
+
+      - name: PyInstaller 打包
+        run: python -m PyInstaller build.spec --noconfirm --clean
+
+      - name: 复制 ffmpeg 进产物
+        run: |
+          cp -r ffmpeg "dist/Sparkdrop/ffmpeg"
+          ls "dist/Sparkdrop/ffmpeg"
+
+      # Inno Setup 6 在 windows-latest 镜像里已预装
+      - name: 生成安装包
+        run: |
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          [ -f "$ISCC" ] || ISCC="/c/Program Files/Inno Setup 6/ISCC.exe"
+          [ -f "$ISCC" ] || { echo "找不到 Inno Setup 6"; ls "/c/Program Files (x86)" | head -30; exit 1; }
+          # MSYS 会把 /Q 当路径转换，用 MSYS2_ARG_CONV_EXCL 关掉
+          MSYS2_ARG_CONV_EXCL='*' "$ISCC" /Q /DAppVersion=${{ steps.ver.outputs.version }} installer.iss
+          ls -lh dist/installer/
+
+      - name: 生成免安装 zip
+        env:
+          # Windows 控制台默认 GBK，脚本里的中文 print 会 UnicodeEncodeError
+          PYTHONIOENCODING: utf-8
+          PYTHONUTF8: '1'
+        run: python tools/make_portable_zip.py
+
+      - name: 收集产物
+        id: out
+        run: |
+          VER='${{ steps.ver.outputs.version }}'
+          mkdir -p out
+          cp dist/installer/Sparkdrop-${VER}-windows-setup.exe out/ 2>/dev/null || \
+            cp dist/installer/*windows-setup.exe out/
+          cp dist/installer/Sparkdrop-${VER}-windows.zip out/ 2>/dev/null || \
+            cp dist/installer/*windows.zip out/
+          cd out
+          ls -lh
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sparkdrop-${{ steps.ver.outputs.version }}-windows
+          path: out/*
+          if-no-files-found: error
+          retention-days: 30
+
+      # 推 tag 时挂到 Release
+      - name: 上传到 Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Sparkdrop ${{ steps.ver.outputs.version }}"
+          gh release upload "$GITHUB_REF_NAME" out/* --clobber

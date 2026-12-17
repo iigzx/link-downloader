@@ -67,8 +67,18 @@ import java.security.MessageDigest
 data class AppRelease(val version: String, val page: String, val download: String,
                       val sections: List<Pair<String, List<String>>> = emptyList(), val published: String = "", val size: Long = 0,
                       val mirror: String = "", val name: String = "", val digest: String = "", val raw: String = "") {
-    /** 能在软件里下载：知道校验值，下完能核对 */
-    val direct get() = digest.isNotEmpty() && download.isNotEmpty() && name.endsWith(".apk")
+    /**
+     * 能在软件里下载：知道校验值，下完能核对。
+     *
+     * 本 fork 强制 false：更新检查只用来提醒「上游发新版了，该 rebase 了」。
+     * 因为查的是上游 Release，下到的会是上游原版 APK（包名相同、签名不同），装了会失败；
+     * 万一用户卸载重装，还会变回上游原版、丢掉本 fork 的设置。
+     * 所以只提供「去 GitHub 看更新说明」，不在软件内下载安装。
+     */
+    val direct get() = false
+
+    /** 能不能跳浏览器看说明（页面上有上游的更新内容） */
+    val canOpenPage get() = page.isNotEmpty()
 
     companion object {
         fun of(r: JSONObject): AppRelease? {
@@ -180,7 +190,8 @@ object AppUpdate {
     /** 删掉不比现在新的（已经装好了）。更新的留着：没下完的还能接着下 */
     private fun clean(current: String) {
         dir.listFiles()?.forEach { f ->
-            val v = Regex("""^LinkDownloader-(\d+(?:\.\d+)*)-android\.apk""").find(f.name)?.groupValues?.get(1)
+            // 本地缓存的安装包名是本 fork 的产物名 Sparkdrop-x.y.z-android.apk（上游是 LinkDownloader-）
+            val v = Regex("""^Sparkdrop-(\d+(?:\.\d+)*)-android\.apk""").find(f.name)?.groupValues?.get(1)
             if (v == null || !newer(v, current)) f.delete()
         }
     }
@@ -438,17 +449,22 @@ private fun fmtPublished(iso: String): String = runCatching {
     "${t.monthValue} 月 ${t.dayOfMonth} 日"
 }.getOrDefault("")
 
-/** 首页顶部提示条、设置里显示的一句话 */
+/**
+ * 首页顶部提示条、设置里显示的一句话。
+ *
+ * 本 fork 的 [AppRelease.direct] 恒为 false，所以只会走到 IDLE：
+ * 另外几个状态（下载中 / 等 Wi-Fi / 下好了 / 下失败）在上游才有，这里保留分支以防以后恢复应用内下载。
+ */
 fun updateBanner(rel: AppRelease): String = when (AppUpdate.phaseOf(rel)) {
     AppUpdate.Phase.DOWNLOADING -> "正在下载新版本 ${rel.version} · ${(AppUpdate.fraction * 100).toInt()}%"
     AppUpdate.Phase.HELD -> "新版本 ${rel.version} · 等连上 Wi-Fi 再下载"
     AppUpdate.Phase.READY -> "新版本 ${rel.version} 已经下好 · 安装"
     AppUpdate.Phase.FAILED -> "新版本 ${rel.version} 没有下成 · 查看"
-    AppUpdate.Phase.IDLE -> "新版本 ${rel.version} · 查看"
+    AppUpdate.Phase.IDLE -> "上游发布了 ${rel.version} · 查看"
 }
 
 /**
- * 更新窗口（和电脑版同一个结构）：顶部星芒 + 「链接解析下载器 x.y.z」+ 一行灰色小字（当前版本 · 发布日期 · 安装包大小）；
+ * 更新窗口（和电脑版同一个结构）：顶部星芒 + 「Sparkdrop x.y.z」+ 一行灰色小字（当前版本 · 发布日期 · 安装包大小）；
  * 中间是按「新功能 / 改进 / 修复」分组的更新内容，内容多时在窗口里滚动，不截断；
  * 底部跟着 [AppUpdate] 走到哪一步变：下载并安装 → 进度 → 安装；下不成时可以重试或者用浏览器下载。
  * 横屏、分屏、系统字体调得很大时地方不够：说明（[UpdateStatus]）挪到滚动区最上面，按钮始终看得见。
@@ -470,7 +486,7 @@ internal fun AppUpdateDialog(vm: MainViewModel) {
                     Spark(34.dp)
                     Spacer(Modifier.width(14.dp))
                     Column {
-                        Text("链接解析下载器 ${rel.version}", fontFamily = Serif, fontSize = 21.sp, color = P.text)
+                        Text("Sparkdrop ${rel.version}", fontFamily = Serif, fontSize = 21.sp, color = P.text)
                         Text(listOf("当前 ${vm.appVersion}", fmtPublished(rel.published).let { if (it.isEmpty()) "" else "发布于 $it" },
                             if (rel.size > 0) "安装包 ${fmtSize(rel.size)}" else "").filter { it.isNotEmpty() }.joinToString(" · "),
                             fontSize = 12.sp, lineHeight = 17.sp, color = P.text3)
@@ -506,7 +522,9 @@ internal fun AppUpdateDialog(vm: MainViewModel) {
                             TextButton(onClick = { vm.skipAppVersion() }) { Text("跳过此版本", color = P.text3, fontSize = 13.sp) }
                             Spacer(Modifier.weight(1f))
                             TextButton(onClick = close) { Text("以后再说", color = P.text2) }
-                            if (rel.direct) PrimaryButton("下载并安装", icon = LineIcons.Download) { vm.startUpdate(rel) }
+                            // 本 fork 不在软件内下载安装：查的是上游 Release，下到的包签名不同装不上。
+                            // 只提供跳浏览器看更新说明。
+                            if (rel.canOpenPage) PrimaryButton("去 GitHub 看更新说明", icon = LineIcons.External) { openWeb(ctx, rel.page) }
                         }
                         AppUpdate.Phase.DOWNLOADING -> {
                             Spacer(Modifier.weight(1f))
@@ -543,8 +561,8 @@ private fun UpdateStatus(rel: AppRelease, phase: AppUpdate.Phase) {
     val u = AppUpdate
     when (phase) {
         AppUpdate.Phase.IDLE -> {
-            Hint(if (rel.direct) "在软件里下载，核对过安装包没有下坏，再交给手机安装。设置、登录、历史记录都还在。"
-                 else "GitHub 没有给出这个安装包的校验值，没法核对有没有下坏，请用浏览器下载。")
+            Hint("这是上游作者发布的版本。本软件是个人修改版（Sparkdrop），安装包和上游签名不同，" +
+                 "在软件里下载会装不上。点下面的按钮去 GitHub 看更新说明。")
             BrowserLinks(ctx, rel)
         }
         AppUpdate.Phase.DOWNLOADING -> {
@@ -587,10 +605,11 @@ private fun Buttons(content: @Composable androidx.compose.foundation.layout.Flow
 /** 软件里下不成时的退路：打开浏览器去下。两个地址是同一个安装包 */
 @Composable
 private fun BrowserLinks(ctx: Context, rel: AppRelease) {
+    // 本 fork 不提供上游安装包的下载链接（签名不同装不上），只给更新说明的入口
     FlowRow(Modifier.padding(top = 4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        Text("用浏览器下载：", fontSize = 13.sp, color = P.text3)
-        for ((name, url) in listOf("GitHub" to rel.download.ifEmpty { rel.page }, "镜像" to rel.mirror)) if (url.isNotEmpty())
-            Text(name, fontSize = 13.sp, color = P.accent, modifier = Modifier.clip(RoundedCornerShape(6.dp))
-                .clickable { openDownload(ctx, url) }.padding(horizontal = 8.dp, vertical = 6.dp))
+        Text("上游更新说明：", fontSize = 13.sp, color = P.text3)
+        if (rel.page.isNotEmpty())
+            Text("GitHub", fontSize = 13.sp, color = P.accent, modifier = Modifier.clip(RoundedCornerShape(6.dp))
+                .clickable { openWeb(ctx, rel.page) }.padding(horizontal = 8.dp, vertical = 6.dp))
     }
 }

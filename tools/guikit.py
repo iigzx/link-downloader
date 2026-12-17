@@ -43,7 +43,7 @@ from unittest import mock
 from testkit import ROOT, sandbox
 
 BOX = sandbox()
-DATA = os.path.join(BOX, 'VideoDownloader')
+DATA = os.path.join(BOX, 'Sparkdrop')
 SAVE = os.path.join(BOX, '下载')
 APPDIR = os.path.join(ROOT, 'app')
 SHOTS = os.environ.get('VD_SHOTS', '')          # 设成一个文件夹：看过的每一页、每个弹窗都存一张图（改界面前后各跑一遍可以对着看）

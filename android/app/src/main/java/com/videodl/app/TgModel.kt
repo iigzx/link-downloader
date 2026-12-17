@@ -2,7 +2,7 @@ package com.videodl.app
 
 import android.app.Application
 import android.graphics.BitmapFactory
-import android.os.Environment
+import android.media.MediaScannerConnection
 import android.util.Base64
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -143,7 +143,7 @@ class TgPicker {
 /**
  * Telegram 频道 / 群组 / 机器人 / 收藏夹：解析（打开、分类扫描）、登录、下载。和网盘共用后台引擎（PanEngine，Telegram 部分见
  * pan/internal/provider/telegram）；每点一次「下载」是一批任务，和网盘的批次放在一起（PanModel.batches）。
- * 文件存到「下载/链接解析下载器/Telegram/频道名」。
+ * 文件存到「下载/Sparkdrop/Telegram/频道名」。
  */
 class TgModel(private val vm: MainViewModel, private val app: Application) {
     val shares = mutableStateListOf<TgShare>()
@@ -280,8 +280,7 @@ class TgModel(private val vm: MainViewModel, private val app: Application) {
         }
     }
 
-    private fun root() = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-        "${Storage.FOLDER}/Telegram")
+    private fun root() = Storage.tgDir(app)
 
     /** 打开成功：记一条解析记录（历史记录页 + 网盘分区里的 Telegram，以后点一下就能重新打开） */
     private fun recordParse(s: TgShare) {
@@ -392,7 +391,7 @@ class TgModel(private val vm: MainViewModel, private val app: Application) {
         if (picked.isEmpty()) { vm.toast("还没有勾选要下载的文件"); return }
         val dir = File(s.saveDir.ifEmpty { File(root(), safeDirName(s.title)).path })
         if (!dir.isDirectory && !dir.mkdirs()) {
-            vm.toast("没法写入「下载/${Storage.FOLDER}/Telegram」：请在系统设置里允许本应用使用存储空间")
+            vm.toast("没法写入「${Storage.describeTg(app)}」：请在系统设置里允许本应用使用存储空间")
             return
         }
         s.adding = true

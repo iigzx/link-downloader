@@ -310,7 +310,7 @@ def engine_side(go):
     return methods, set(events)
 
 
-OPTIONAL = {('refreshAccount', 'force')}            # 可以不给的参数
+OPTIONAL = {('refreshAccount', 'force'), ('addShareTasks', 'flat')}            # 可以不给的参数
 
 
 def python_requests(files):
