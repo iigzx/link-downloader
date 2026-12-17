@@ -1,6 +1,9 @@
 # 构建 Windows 电脑版（安装包 + 免安装 zip）
 #
-# 触发：手动 Run workflow，或推 v* tag（自动挂到 Release）
+# 触发：只手动 Run workflow。
+# 2.9.0 起上游打包改成 tools/build_release.py（要本机 .venv + 精确依赖锁 + 签名密钥 + 锁定的 ffmpeg），
+# 这份 workflow 里的老步骤（PyInstaller/build.spec 直跑、不锁版本）已经对不上，推 tag 会自动失败，
+# 所以去掉 tag 触发；要先修好步骤再考虑挂回 Release。
 #
 # 仓库 Secrets（可选，和 build-android.yml 共用）：
 #   KEYSTORE_* 用不上，电脑版没有代码签名
@@ -8,8 +11,6 @@ name: 构建电脑版
 
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
 
 permissions:
   contents: write          # 打 tag 时传产物到 Release
