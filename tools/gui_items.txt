@@ -716,7 +716,7 @@ TourPanel	文字	在抖音、B站、网盘等 App 或网页里，打开想下载
 TourPanel	文字	复制链接，粘贴，就能下载
 TourPanel	文字	新手引导 · N / N
 TourPanel	文字	能下载什么
-TourPanel	文字	默认在「下载\Sparkdrop」文件夹里。输入框下方左边的文件夹按钮 →「打开文件夹」或「更改保存位置」。 网盘、种子…
+TourPanel	文字	默认在「下载\Sparkdrop」文件夹里。输入框下方左边的文件夹按钮 →「打开文件夹」或「更改保存位置」。网盘、种子、…
 
 [DialogTest.test_open_update]
 MainWindow	按钮	B站扫码登录
