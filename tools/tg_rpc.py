@@ -11,7 +11,8 @@ import sys
 import threading
 import time
 
-import _utf8_console  # noqa: F401  控制台编码不是 UTF-8 时切成 UTF-8
+from _utf8_console import ensure_utf8
+ensure_utf8()                          # 控制台编码不是 UTF-8 时切成 UTF-8
 
 box = os.path.abspath(sys.argv[1])
 reqs = json.load(open(sys.argv[2], encoding='utf-8'))

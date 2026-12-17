@@ -10,7 +10,8 @@ import re
 import sys
 import zipfile
 
-import _utf8_console  # noqa: F401  控制台编码不是 UTF-8 时切成 UTF-8，免得 print 中文崩
+from _utf8_console import ensure_utf8
+ensure_utf8()                          # 控制台编码不是 UTF-8 时切成 UTF-8，免得 print 中文崩
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FOLDER_NAME = 'Sparkdrop'

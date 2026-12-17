@@ -8,7 +8,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import _utf8_console  # noqa: E402,F401  控制台编码不是 UTF-8 时切成 UTF-8
+from _utf8_console import ensure_utf8  # noqa: E402
+ensure_utf8()                          # 控制台编码不是 UTF-8 时切成 UTF-8
 
 from app import help_guide  # noqa: E402
 
