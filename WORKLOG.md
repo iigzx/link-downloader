@@ -5,8 +5,10 @@
 - 版本 **2.9.0**，基线 `upstream/main` = `fa17df1`（2.9.0 发布提交）
 - 功能：① 改名 Sparkdrop ② 禁用分类（上游没有）③ 网盘/磁力/Telegram 跟随保存位置（MANAGE_EXTERNAL_STORAGE，上游没有）④ 分享内平铺 `save_pan_flat` ⑤ 两个 Actions 出包 workflow
 - 2.9.0 是上游大重构：`MainActivity` 拆成 `SettingsUi/HomeUi/HistoryUi/TasksUi` 等，设置的代码搬进 `SettingsModel.kt`，`android_bridge.py` 拆成 `bridge_*.py`；fork 的设置在 `SettingsModel.kt` + `SettingsUi.kt` 里
-- 已验证（`6357777`）：授权「所有文件访问」后网盘文件落到自定义目录，两个开关都开时分享内层也平铺（实测 `MT2/mcp/2.mp3`，无 `Y-鱼肉/`、无 `网盘/`）—— 2.9.0 合并后待装机复测
-- CI（2.9.0 合并后，`abedc7e`）：检查 全绿（Windows / 安卓编译+单元测试 / Go ×2 / Linux）；Actions 构建安卓版出 `Sparkdrop-2.9.0-android.apk`（待装机复测）
+- 已验证（`6357777`）：授权「所有文件访问」后网盘文件落到自定义目录，两个开关都开时分享内层也平铺（实测 `MT2/mcp/2.mp3`，无 `Y-鱼肉/`、无 `网盘/`）
+- 已验证（2.9.0，用户实测成功）：安卓版装机后三个开关（所有文件访问 / 禁用分类 / 网盘分享里的子文件夹也平铺）都在
+- CI（2.9.0 合并后，`abedc7e`）：检查 全绿（Windows / 安卓编译+单元测试 / Go ×2 / Linux）；Actions 构建安卓版出 `Sparkdrop-2.9.0-android.apk`
+- 发布：tag `v2.9.0` + GitHub Release（只发安卓 APK；正文写 fork 的修改点）
 - 上游发新版时按 `AGENTS.md` 的 rebase 流程跟进
 
 ## 关键决策
